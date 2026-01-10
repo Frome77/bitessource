@@ -32,9 +32,9 @@ return [
     ],
 
     'google' => [
-        'client_id' => '870651995538-0u8eogd13sjr865gv0t9lmhgutmh7fj3.apps.googleusercontent.com',
-        'client_secret' => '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',
-        'redirect' => 'https://bitesspot.com/auth/google/callback',
+        'client_id' => '',
+        'client_secret' => '',
+        'redirect' => '',
     ],
 
     'facebook' => [
