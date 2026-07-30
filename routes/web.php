@@ -314,34 +314,38 @@ Route::group(['as'=> 'deliveryman.', 'prefix' => 'deliveryman', 'middleware'=>'d
 });
 
 
-Route::get('/migrate-for-update', function () {
+Route::group(['middleware' => ['auth:admin']], function () {
 
-    Artisan::call('migrate');
+    Route::get('/migrate-for-update', function () {
 
-    // Run the specific seeder
-    Artisan::call('db:seed', [
-        '--class' => 'Modules\\GlobalSetting\\Database\\Seeders\\PwaIconSettingSeeder',
-        '--force' => true, // optional: forces the seed without confirmation
-    ]);
+        Artisan::call('migrate');
 
-    $general_setting = GlobalSetting::where('key','app_version')->first();
-    $general_setting->value = '2.0.0';
-    $general_setting->save();
+        // Run the specific seeder
+        Artisan::call('db:seed', [
+            '--class' => 'Modules\\GlobalSetting\\Database\\Seeders\\PwaIconSettingSeeder',
+            '--force' => true, // optional: forces the seed without confirmation
+        ]);
 
-
-    $notification = "Version updated successfully";
-    $notification = array('messege' => $notification, 'alert-type' => 'success');
-    return redirect()->route('home')->with($notification);
-});
+        $general_setting = GlobalSetting::where('key','app_version')->first();
+        $general_setting->value = '2.0.0';
+        $general_setting->save();
 
 
-Route::get('/migrate', function(){
+        $notification = "Version updated successfully";
+        $notification = array('messege' => $notification, 'alert-type' => 'success');
+        return redirect()->route('home')->with($notification);
+    });
 
-    Artisan::call('migrate');
 
-    Artisan::call('optimize:clear');
+    Route::get('/migrate', function(){
 
-    $notification = trans('translate.Version updated successful');
-    $notification = array('message' => $notification, 'alert-type' => 'success');
-    return redirect()->route('home')->with($notification);
+        Artisan::call('migrate');
+
+        Artisan::call('optimize:clear');
+
+        $notification = trans('translate.Version updated successful');
+        $notification = array('message' => $notification, 'alert-type' => 'success');
+        return redirect()->route('home')->with($notification);
+    });
+
 });

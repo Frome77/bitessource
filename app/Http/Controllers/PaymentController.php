@@ -411,6 +411,55 @@ class PaymentController extends Controller
     }
     public function flutterwave_payment_success(Request $request){
         $txt_info = Session::get('tnx_id');
+
+        // Server-side verification: verify the transaction with Flutterwave API
+        if (!$txt_info) {
+            Log::warning('Flutterwave payment success called without transaction ID in session');
+            $notification = trans('translate.Something went wrong, please try again');
+            $notification = array('message' => $notification, 'alert-type' => 'error');
+            return redirect()->route('home')->with($notification);
+        }
+
+        $token = $this->payment_setting->flutterwave_secret_key;
+        $verificationCurl = curl_init();
+        curl_setopt_array($verificationCurl, array(
+            CURLOPT_URL => "https://api.flutterwave.com/v3/transactions/$txt_info/verify",
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => "",
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => "GET",
+            CURLOPT_HTTPHEADER => array(
+                "Content-Type: application/json",
+                "Authorization: Bearer $token"
+            ),
+        ));
+        $verifyResponse = curl_exec($verificationCurl);
+        $verifyErr = curl_error($verificationCurl);
+        curl_close($verificationCurl);
+
+        if ($verifyErr) {
+            Log::error('Flutterwave verification cURL error: ' . $verifyErr);
+            $notification = trans('translate.Something went wrong, please try again');
+            $notification = array('message' => $notification, 'alert-type' => 'error');
+            return redirect()->route('home')->with($notification);
+        }
+
+        $verifyData = json_decode($verifyResponse);
+        if (!$verifyData || $verifyData->status !== 'success' || $verifyData->data->status !== 'successful') {
+            Log::warning('Flutterwave payment verification failed', [
+                'tnx_id' => $txt_info,
+                'response_status' => $verifyData->status ?? 'null',
+                'payment_status' => $verifyData->data->status ?? 'null',
+            ]);
+            $notification = trans('translate.Payment verification failed. Please contact support');
+            $notification = array('message' => $notification, 'alert-type' => 'error');
+            return redirect()->route('home')->with($notification);
+        }
+
         $order_info = session('order_data');
         $user_id = $order_info['is_guest'] == 1 ? $this->generateUniqueUserId() : Auth::user()->id;
 
@@ -467,8 +516,8 @@ class PaymentController extends Controller
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => "",
             CURLOPT_MAXREDIRS => 10,
-            CURLOPT_SSL_VERIFYHOST =>0,
-            CURLOPT_SSL_VERIFYPEER =>0,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_TIMEOUT => 30,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => "GET",
@@ -496,6 +545,55 @@ class PaymentController extends Controller
     }
     public function paystack_paymen_successt(Request $request){
         $txt_info = Session::get('tnx_id');
+
+        // Server-side verification: verify the transaction with Paystack API
+        if (!$txt_info) {
+            Log::warning('Paystack payment success called without transaction ID in session');
+            $notification = trans('translate.Something went wrong, please try again');
+            $notification = array('message' => $notification, 'alert-type' => 'error');
+            return redirect()->route('home')->with($notification);
+        }
+
+        $secret_key = $this->payment_setting->paystack_secret_key;
+        $verificationCurl = curl_init();
+        curl_setopt_array($verificationCurl, array(
+            CURLOPT_URL => "https://api.paystack.co/transaction/verify/$txt_info",
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => "",
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => "GET",
+            CURLOPT_HTTPHEADER => array(
+                "Authorization: Bearer $secret_key",
+                "Cache-Control: no-cache",
+            ),
+        ));
+        $verifyResponse = curl_exec($verificationCurl);
+        $verifyErr = curl_error($verificationCurl);
+        curl_close($verificationCurl);
+
+        if ($verifyErr) {
+            Log::error('Paystack verification cURL error: ' . $verifyErr);
+            $notification = trans('translate.Something went wrong, please try again');
+            $notification = array('message' => $notification, 'alert-type' => 'error');
+            return redirect()->route('home')->with($notification);
+        }
+
+        $verifyData = json_decode($verifyResponse);
+        if (!$verifyData || $verifyData->status !== true || $verifyData->data->status !== 'success') {
+            Log::warning('Paystack payment verification failed', [
+                'tnx_id' => $txt_info,
+                'response_status' => $verifyData->status ?? 'null',
+                'payment_status' => $verifyData->data->status ?? 'null',
+            ]);
+            $notification = trans('translate.Payment verification failed. Please contact support');
+            $notification = array('message' => $notification, 'alert-type' => 'error');
+            return redirect()->route('home')->with($notification);
+        }
+
         $order_info = session('order_data');
         $user_id = $order_info['is_guest'] == 1 ? $this->generateUniqueUserId() : Auth::user()->id;
 

@@ -14,9 +14,11 @@ use Modules\Order\App\Models\Order;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Hash;
 use Modules\GlobalSetting\App\Models\GlobalSetting;
+use App\Traits\ValidatesFileUpload;
 
 class DeliveryManController extends Controller
 {
+    use ValidatesFileUpload;
     public function deliveryman_index(){
         $deliverymans = DeliveryMan::all();
         return view('admin.deliveryman.index', compact('deliverymans'));
@@ -86,8 +88,15 @@ class DeliveryManController extends Controller
         if ($request->hasFile('man_image')) {
             try {
                 $user_image = $request->file('man_image');
+
+                if (!$this->validateImageUpload($user_image)) {
+                    $notification = trans('translate.Invalid image file. Only jpg, jpeg, png, gif, webp files are allowed');
+                    $notification = array('message' => $notification, 'alert-type' => 'error');
+                    return redirect()->back()->with($notification);
+                }
+
                 $extension = $user_image->getClientOriginalExtension();
-                $image_name = $request->fname . date('-Y-m-d-h-i-s-') . rand(999, 9999) . '.' . $extension;
+                $image_name = $this->generateSafeFilename($request->fname, $extension);
 
                 $image_path = 'uploads/custom-images/' . $image_name;
 
@@ -141,8 +150,15 @@ class DeliveryManController extends Controller
         if ($request->hasFile('man_image')) {
             try {
                 $user_image = $request->file('man_image');
+
+                if (!$this->validateImageUpload($user_image)) {
+                    $notification = trans('translate.Invalid image file. Only jpg, jpeg, png, gif, webp files are allowed');
+                    $notification = array('message' => $notification, 'alert-type' => 'error');
+                    return redirect()->back()->with($notification);
+                }
+
                 $extension = $user_image->getClientOriginalExtension();
-                $image_name = $request->fname . date('-Y-m-d-h-i-s-') . rand(999, 9999) . '.' . $extension;
+                $image_name = $this->generateSafeFilename($request->fname, $extension);
 
                 $image_path = 'uploads/custom-images/' . $image_name;
 

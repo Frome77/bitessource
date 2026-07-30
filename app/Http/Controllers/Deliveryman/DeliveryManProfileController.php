@@ -14,9 +14,11 @@ use Illuminate\Support\Facades\Log;
 use Modules\Order\App\Models\Order;
 use App\Http\Controllers\Controller;
 use Modules\GlobalSetting\App\Models\GlobalSetting;
+use App\Traits\ValidatesFileUpload;
 
 class DeliveryManProfileController extends Controller
 {
+    use ValidatesFileUpload;
     public function index(){
         $user=Auth::guard('deliveryman')->user();
         $deliveryman=DeliveryMan::findOrFail($user->id);
@@ -90,6 +92,12 @@ class DeliveryManProfileController extends Controller
         $man_old_image=$man->man_image;
         $idn_old_image=$man->idn_image;
         if($request->man_image){
+            if (!$this->validateImageUpload($request->file('man_image'))) {
+                $notification = trans('translate.Invalid image file. Only jpg, jpeg, png, gif, webp files are allowed');
+                $notification = array('message' => $notification, 'alert-type' => 'error');
+                return redirect()->back()->with($notification);
+            }
+
             $man_extention=$request->man_image->getClientOriginalExtension();
             $man_image_name = 'man-'.date('-Y-m-d-h-i-s-').rand(999,9999).'.'.$man_extention;
             $man_image_name ='uploads/custom-images/'.$man_image_name;
@@ -106,6 +114,12 @@ class DeliveryManProfileController extends Controller
         $man->idn_type=$request->idn_type;
         $man->idn_num=$request->idn_num;
         if($request->idn_image){
+            if (!$this->validateImageUpload($request->file('idn_image'))) {
+                $notification = trans('translate.Invalid image file. Only jpg, jpeg, png, gif, webp files are allowed');
+                $notification = array('message' => $notification, 'alert-type' => 'error');
+                return redirect()->back()->with($notification);
+            }
+
             $idn_extention=$request->idn_image->getClientOriginalExtension();
             $idn_image_name = 'identity-'.date('-Y-m-d-h-i-s-').rand(999,9999).'.'.$idn_extention;
             $idn_image_name ='uploads/custom-images/'.$idn_image_name;
