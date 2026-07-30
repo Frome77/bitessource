@@ -102,13 +102,20 @@ class LoginController extends Controller
         if($has_super_admin){
             $notify_message = trans('translate.Super admin already exist');
             $notify_message = array('message' => $notify_message, 'alert-type' => 'error');
+
+            // Log the attempt for security monitoring
+            \Illuminate\Support\Facades\Log::warning('Attempted super admin registration when admin already exists', [
+                'ip' => $request->ip(),
+                'email' => $request->email,
+            ]);
+
             return redirect()->back()->with($notify_message);
         }
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:'.Admin::class],
-            'password' => ['required', 'confirmed', 'min:4', 'max:100']
+            'password' => ['required', 'confirmed', 'min:8', 'max:100', 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/']
 
         ],[
             'name.required' => trans('translate.Name is required'),
@@ -116,7 +123,8 @@ class LoginController extends Controller
             'email.unique' => trans('translate.Email already exist'),
             'password.required' => trans('translate.Password is required'),
             'password.confirmed' => trans('translate.Confirm password does not match'),
-            'password.min' => trans('translate.You have to provide minimum 4 character password'),
+            'password.min' => trans('translate.Password must be at least 8 characters'),
+            'password.regex' => trans('translate.Password must contain at least one uppercase letter, one lowercase letter, and one number'),
         ]);
 
         $super_admin = new Admin();

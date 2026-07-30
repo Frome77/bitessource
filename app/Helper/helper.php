@@ -193,12 +193,11 @@ function sendMobileOTP($to_phone, $message) {
             $url = "https://api.smsq.global/api/v2/SendSMS?ApiKey=$apikey&ClientId=$clientid&SenderId=$senderid&Message=$message&MobileNumbers=$mobilenumbers&Is_Unicode=$msg_type";
             $ch = curl_init();
             curl_setopt ($ch, CURLOPT_URL, $url);
-            curl_setopt ($ch, CURLOPT_SSL_VERIFYHOST, 0);
-            curl_setopt ($ch, CURLOPT_SSL_VERIFYPEER, 0);
+            curl_setopt ($ch, CURLOPT_SSL_VERIFYHOST, 2);
+            curl_setopt ($ch, CURLOPT_SSL_VERIFYPEER, true);
             curl_setopt ($ch, CURLOPT_CONNECTTIMEOUT, 5);
             curl_setopt ($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_NOBODY, false);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
             $response = curl_exec($ch);
             $response = json_decode($response);
 

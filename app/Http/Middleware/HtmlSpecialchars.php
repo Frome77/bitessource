@@ -15,10 +15,12 @@ class HtmlSpecialchars
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $input = array_filter($request->all());
+        $input = $request->all();
 
         array_walk_recursive($input, function (&$input) {
-            $input = htmlspecialchars($input, ENT_QUOTES);
+            if (is_string($input)) {
+                $input = htmlspecialchars($input, ENT_QUOTES);
+            }
         });
 
         $request->merge($input);

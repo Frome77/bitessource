@@ -8,9 +8,11 @@ use Illuminate\Http\Request;
 
 use App\Http\Controllers\Controller;
 use Modules\Page\App\Models\Homepage;
+use App\Traits\ValidatesFileUpload;
 
 class BannerController extends Controller
 {
+    use ValidatesFileUpload;
     public function __construct()
     {
         $this->middleware('auth:admin');
@@ -28,7 +30,7 @@ class BannerController extends Controller
     public function store(Request $request){
 
         $request->validate([
-            'image' => 'required',
+            'image' => 'required|image|mimes:jpg,jpeg,png,gif,webp|max:5120',
             'url' => 'required',
         ]);
 
@@ -36,8 +38,14 @@ class BannerController extends Controller
         $banner = new Banner();
 
         if ($request->image) {
+            if (!$this->validateImageUpload($request->file('image'))) {
+                $notification = trans('translate.Invalid image file. Only jpg, jpeg, png, gif, webp files are allowed');
+                $notification = array('message' => $notification, 'alert-type' => 'error');
+                return redirect()->back()->with($notification);
+            }
+
             $extention = $request->image->getClientOriginalExtension();
-            $image_name = Str::slug($request->name) . date('-Y-m-d-h-i-s-') . rand(999, 9999) . '.' . $extention;
+            $image_name = $this->generateSafeFilename(Str::slug($request->name), $extention);
             $image_name = 'uploads/custom-images/' . $image_name;
             Image::make($request->image)
                 ->save(public_path() . '/' . $image_name);
@@ -69,9 +77,15 @@ class BannerController extends Controller
         $banner = Banner::findOrFail($id);
 
         if($request->image){
+            if (!$this->validateImageUpload($request->file('image'))) {
+                $notification = trans('translate.Invalid image file. Only jpg, jpeg, png, gif, webp files are allowed');
+                $notification = array('message' => $notification, 'alert-type' => 'error');
+                return redirect()->back()->with($notification);
+            }
+
             $old_image = $banner->image;
             $extention = $request->image->getClientOriginalExtension();
-            $image_name = Str::slug($request->name) . date('-Y-m-d-h-i-s-') . rand(999, 9999) . '.' . $extention;
+            $image_name = $this->generateSafeFilename(Str::slug($request->name), $extention);
             $image_name ='uploads/custom-images/'.$image_name;
             Image::make($request->image)
                 ->encode('webp', 80)
